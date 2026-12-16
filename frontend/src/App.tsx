@@ -4,6 +4,14 @@ import { ExerciseEngine } from './ai/exerciseEngine'
 import { POSE_CONNECTIONS } from './ai/geometry'
 import { getWorkouts, type WorkoutSessionItem } from './services/api'
 import type { Exercise, CoachingResult } from './types'
+import { Navbar } from './components/Navbar'
+import { Hero } from './components/Hero'
+import { ExerciseCards } from './components/ExerciseCards'
+import { Features } from './components/Features'
+import { ProgressSection } from './components/ProgressSection'
+import { Footer } from './components/Footer'
+import { goToSection } from './components/navigation'
+import { CameraIcon, LightbulbIcon, PlayIcon, StopIcon } from './components/icons'
 
 const engine = new ExerciseEngine()
 
@@ -223,9 +231,9 @@ export default function App() {
 
     // Draw Skeleton Connections
     ctx.lineWidth = 4
-    ctx.strokeStyle = '#38bdf8'
-    ctx.shadowColor = '#00f2fe'
-    ctx.shadowBlur = 10
+    ctx.strokeStyle = '#7A5CF0'
+    ctx.shadowColor = 'rgba(30, 27, 58, 0.35)'
+    ctx.shadowBlur = 4
 
     for (const [partA, partB] of POSE_CONNECTIONS) {
       const pA = keypointsByName[partA]
@@ -239,11 +247,11 @@ export default function App() {
     }
 
     // Draw Joint Keypoints
-    ctx.shadowBlur = 12
-    ctx.shadowColor = '#63e6be'
+    ctx.shadowBlur = 3
+    ctx.shadowColor = 'rgba(30, 27, 58, 0.3)'
     for (const kp of pose.keypoints) {
       if ((kp.score ?? 0) > 0.35) {
-        ctx.fillStyle = '#63e6be'
+        ctx.fillStyle = '#5B3FD9'
         ctx.beginPath()
         ctx.arc(kp.x, kp.y, 6, 0, Math.PI * 2)
         ctx.fill()
@@ -268,102 +276,127 @@ export default function App() {
   }
 
   return (
-    <div className="app">
-      <header>
-        <div className="brand">
-          Gym<span className="brand-highlight">Sense</span> <span className="ai-badge">AI 0.2</span>
-        </div>
-        <div className="header-meta">
-          <span className={`status-indicator status-${statusType}`} />
-          <span className="tag">{status}</span>
-        </div>
-      </header>
+    <div className="app" id="top">
+      <a className="skip-link" href="#workout">
+        Skip to workout
+      </a>
+
+      <Navbar onStartWorkout={() => goToSection('workout')} />
 
       <main>
-        <div className="toolbar">
-          <div className="toolbar-group">
-            <label htmlFor="exercise-select">Exercise</label>
-            <select
-              id="exercise-select"
-              value={exercise}
-              onChange={(e) => changeExercise(e.target.value as Exercise)}
-            >
-              <option value="squat">Squat</option>
-              <option value="pushup">Push-up</option>
-              <option value="curl">Bicep Curl</option>
-            </select>
-          </div>
+        <Hero
+          exercise={exercise}
+          reps={reps}
+          score={result ? result.score : null}
+          state={statusType}
+          onStartCamera={() => {
+            goToSection('workout')
+            startCamera()
+          }}
+          onStartDemo={() => {
+            goToSection('workout')
+            startDemo()
+          }}
+        />
 
-          <div className="toolbar-actions">
-            <button className="btn btn-primary" onClick={startCamera}>
-              🎥 Start Camera
-            </button>
-            <button className="btn btn-secondary" onClick={startDemo}>
-              ⚡ Demo Simulation Mode
-            </button>
-            <button className="btn btn-danger" onClick={stop}>
-              ⏹ Stop
-            </button>
-          </div>
-        </div>
+        <Features />
 
-        <div className="grid">
-          <section className="card video-card">
-            <div className="video-wrap">
-              {isDemo ? (
-                <div className="demo-canvas-placeholder">
-                  <div className="demo-badge">MOTION SIMULATOR ACTIVE</div>
-                </div>
-              ) : (
-                <video ref={videoRef} autoPlay muted playsInline />
-              )}
-              <canvas ref={canvasRef} className={isDemo ? 'demo-canvas' : ''} />
+        <ExerciseCards
+          current={exercise}
+          onSelect={(value) => {
+            changeExercise(value)
+            goToSection('workout')
+          }}
+        />
+
+        <section id="workout" className="section workout-section" tabIndex={-1} aria-labelledby="workout-title">
+          <div className="container">
+            <div className="workout-head">
+              <div className="section-head section-head-inline">
+                <h2 id="workout-title">Live coaching</h2>
+              </div>
+              <div className={`status-pill status-pill-${statusType}`} role="status" aria-live="polite">
+                <span className={`status-indicator status-${statusType}`} aria-hidden="true" />
+                <span className="tag">{status}</span>
+              </div>
             </div>
 
-            <div className="feedback-banner">
-              <div className="feedback-icon">💡</div>
-              <div className="feedback-text">{feedback}</div>
+            <div className="toolbar card">
+              <div className="toolbar-group">
+                <label htmlFor="exercise-select">Exercise</label>
+                <select
+                  id="exercise-select"
+                  value={exercise}
+                  onChange={(e) => changeExercise(e.target.value as Exercise)}
+                >
+                  <option value="squat">Squat</option>
+                  <option value="pushup">Push-up</option>
+                  <option value="curl">Bicep Curl</option>
+                </select>
+              </div>
+
+              <div className="toolbar-actions">
+                <button type="button" className="btn btn-primary" onClick={startCamera}>
+                  <CameraIcon />
+                  Start camera
+                </button>
+                <button type="button" className="btn btn-secondary" onClick={startDemo}>
+                  <PlayIcon />
+                  Demo mode
+                </button>
+                <button type="button" className="btn btn-danger" onClick={stop}>
+                  <StopIcon />
+                  Stop
+                </button>
+              </div>
             </div>
-          </section>
 
-          <aside className="sidebar">
-            <section className="card metrics-card">
-              <h3>Live Biomechanics Metrics</h3>
-              <div className="metrics-grid">
-                <Metric label="Reps" value={reps} highlight />
-                <Metric label="Form Score" value={result ? `${result.score}/100` : '—'} />
-                <Metric label="Phase" value={result?.phase ?? '—'} />
-                <Metric
-                  label="Body Angle"
-                  value={result?.angle !== null && result?.angle !== undefined ? `${Math.round(result.angle)}°` : '—'}
-                />
-              </div>
-
-              <div className="ai-note">
-                <div className="note-title">🤖 AI Pose Pipeline</div>
-                On-device TensorFlow.js MoveNet pose estimation with real-time biomechanical state-machine form evaluation.
-              </div>
-            </section>
-
-            {history.length > 0 && (
-              <section className="card history-card">
-                <h3>Workout History Log</h3>
-                <div className="history-list">
-                  {history.slice(0, 5).map((item) => (
-                    <div key={item.id} className="history-item">
-                      <div className="history-main">
-                        <span className="history-exercise">{item.exercise.toUpperCase()}</span>
-                        <span className="history-reps">{item.reps} reps</span>
-                      </div>
-                        <div className="history-score">Score: {item.average_score ?? '—'}/100</div>
+            <div className="grid">
+              <section className="card video-card" aria-label="Camera view">
+                <div className="video-wrap">
+                  {isDemo ? (
+                    <div className="demo-canvas-placeholder">
+                      <div className="demo-badge">MOTION SIMULATOR ACTIVE</div>
                     </div>
-                  ))}
+                  ) : (
+                    <video ref={videoRef} autoPlay muted playsInline />
+                  )}
+                  <canvas ref={canvasRef} className={isDemo ? 'demo-canvas' : ''} />
+                </div>
+
+                <div className="feedback-banner" aria-live="polite">
+                  <div className="feedback-icon">
+                    <LightbulbIcon />
+                  </div>
+                  <div>
+                    <span className="feedback-label">Coaching cue</span>
+                    <div className="feedback-text">{feedback}</div>
+                  </div>
                 </div>
               </section>
-            )}
-          </aside>
-        </div>
+
+              <aside className="sidebar" aria-label="Session metrics">
+                <section className="card metrics-card glass-panel">
+                  <h3>Live metrics</h3>
+                  <div className="metrics-grid">
+                    <Metric label="Reps" value={reps} highlight />
+                    <Metric label="Form Score" value={result ? `${result.score}/100` : '—'} />
+                    <Metric label="Phase" value={result?.phase ?? '—'} />
+                    <Metric
+                      label="Body Angle"
+                      value={result?.angle !== null && result?.angle !== undefined ? `${Math.round(result.angle)}°` : '—'}
+                    />
+                  </div>
+                </section>
+              </aside>
+            </div>
+          </div>
+        </section>
+
+        <ProgressSection history={history} />
       </main>
+
+      <Footer />
     </div>
   )
 }
@@ -371,8 +404,8 @@ export default function App() {
 function Metric({ label, value, highlight = false }: { label: string; value: string | number; highlight?: boolean }) {
   return (
     <div className={`metric ${highlight ? 'metric-highlight' : ''}`}>
-      <small>{label}</small>
-      <strong>{value}</strong>
+      <span className="metric-label">{label}</span>
+      <strong className="metric-value">{value}</strong>
     </div>
   )
 }
