@@ -1,21 +1,48 @@
-# Photo sources
+# Media sources
 
-All photos are from Pexels and used under the Pexels License
+Imagery policy: every photo and video on the site shows a man, and each
+exercise photo shows the exact movement it illustrates. The background
+video is decorative stock footage; the webcam is never used as decoration.
+
+All media is from Pexels and used under the Pexels License
 (https://www.pexels.com/license/): free to use, attribution not required,
-modification allowed. They were downloaded from the Pexels image CDN at
-web size and stored here so the app makes no third-party image requests.
+modification allowed. Files were downloaded from the Pexels CDN at web size
+and are stored in the repo, so the app makes no third-party media requests.
+Creator names were checked on each Pexels page on 2026-12-16.
 
-| File | Pexels page | Photographer |
-| --- | --- | --- |
-| hero-home-lunge.jpg | https://www.pexels.com/photo/woman-exercising-at-home-6593718/ | Anna Shvets* |
-| exercise-squat.jpg | https://www.pexels.com/photo/a-man-doing-squats-8032893/ | MART PRODUCTION |
-| exercise-pushup.jpg | https://www.pexels.com/photo/a-man-exercising-at-home-6598979/ | Antoni Shkraba* |
-| exercise-curl.jpg | https://www.pexels.com/photo/portrait-of-a-woman-working-out-6496088/ | Gustavo Fring* |
-| feature-stretch.jpg | https://www.pexels.com/photo/a-woman-in-activewear-stretching-her-arms-at-home-8846094/ | MART PRODUCTION* |
+## Photos (this folder)
 
-\* Photographer names were taken from search listings; the Pexels pages
-themselves could not be opened from the build environment. Check the linked
-page before publishing a credit by name.
+| File | Used for | Pexels page | Creator |
+| --- | --- | --- | --- |
+| hero-squat.jpg | Not used: removed from the hero, kept in `../unused/` | https://www.pexels.com/photo/a-man-working-out-20240046/ | Giovanni Caprio |
+| exercise-squat.jpg | Squat card (barbell, squat rack) | https://www.pexels.com/photo/a-man-doing-squats-5327530/ | Tima Miroshnichenko |
+| exercise-pushup.jpg | Push-up card | https://www.pexels.com/photo/man-doing-a-push-up-in-a-gym-15144758/ | Krzysztof Biernat |
+| exercise-curl.jpg | Bicep curl card (dumbbell) | https://www.pexels.com/photo/photo-of-male-gymnast-doing-dumbbell-bicep-curls-3763115/ | Andrea Piacquadio |
+
+The push-up photo shows push-ups on hex dumbbells used as handles, on
+rubber gym matting. No freely licensed photo of a man using dedicated
+push-up bars on an exercise mat was found. If one turns up, replace
+`exercise-pushup.jpg` and update this row.
+
+## Video (`../video`)
+
+| File | Used for | Pexels page | Creator |
+| --- | --- | --- | --- |
+| hero-workouts-540p.mp4 | Ambient page background (montage, see below) | see below | see below |
+| hero-workouts-poster.jpg | Poster and fallback (a frame of the montage's squat section) | as above | Tima Miroshnichenko |
+
+The montage is about 22 s, 960x540, 25 fps, no audio (about 2.4 MB). It joins
+three 8-second excerpts with 0.8 s crossfades, in this order:
+
+| Section | Pexels page | Creator | Excerpt |
+| --- | --- | --- | --- |
+| Squat (barbell, Smith machine) | https://www.pexels.com/video/man-doing-barbell-squats-5319755/ | Tima Miroshnichenko | 0:02-0:10 |
+| Push-up | https://www.pexels.com/video/a-man-doing-push-ups-4367576/ | Pavel Danilyuk | 0:04-0:12 |
+| Bicep curl (barbell) | https://www.pexels.com/video/4367577/ | Pavel Danilyuk | 0:01-0:09 |
+
+The squat and push-up excerpts were brightened (gamma lift), because the
+originals are shot in dark gyms. The page shows the clip with only a light
+blur, so it is kept at 960x540 rather than downscaled further.
 
 # Font
 

@@ -93,6 +93,41 @@ export const SimulatorIcon = () => (
   </Icon>
 )
 
+export const AlertIcon = () => (
+  <Icon size={22}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7.5v5.5M12 16.5v.01" />
+  </Icon>
+)
+
+export const SaveIcon = () => (
+  <Icon>
+    <path d="M5 4h11l3 3v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" />
+    <path d="M8 4v5h7V4M8 20v-6h8v6" />
+  </Icon>
+)
+
+export const BoltIcon = () => (
+  <Icon size={22}>
+    <path d="M13 3 5 13.5h6L10 21l8-10.5h-6L13 3Z" />
+  </Icon>
+)
+
+export const TargetIcon = () => (
+  <Icon size={22}>
+    <circle cx="12" cy="12" r="8" />
+    <circle cx="12" cy="12" r="3" />
+    <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+  </Icon>
+)
+
+export const NoWearableIcon = () => (
+  <Icon size={22}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M5.6 18.4 18.4 5.6" />
+  </Icon>
+)
+
 export function BrandMark() {
   return (
     <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" focusable="false">

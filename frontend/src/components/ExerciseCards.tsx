@@ -1,5 +1,5 @@
 import type { Exercise } from '../types'
-import { ArrowRightIcon, CheckIcon } from './icons'
+import { ArrowRightIcon } from './icons'
 import { EXERCISE_LABELS, EXERCISE_PHOTOS } from './exerciseInfo'
 
 interface ExerciseCard {
@@ -13,12 +13,12 @@ const CARDS: ExerciseCard[] = [
   {
     id: 'squat',
     focus: 'Legs and glutes',
-    checks: 'Knee angle sets your squat depth and counts each rep.',
+    checks: 'Knee angle sets your depth and counts each rep.',
   },
   {
     id: 'pushup',
     focus: 'Chest, arms and core',
-    checks: 'Elbow bend per rep and a straight shoulder-to-ankle line.',
+    checks: 'Elbow bend per rep and a straight body line.',
   },
   {
     id: 'curl',
@@ -29,46 +29,58 @@ const CARDS: ExerciseCard[] = [
 
 interface ExerciseCardsProps {
   current: Exercise
+  /** True while a camera or demo session is running, so the current card reads as live. */
+  active: boolean
+  /** Selects the exercise and starts the camera session for it. */
   onSelect: (exercise: Exercise) => void
 }
 
-export function ExerciseCards({ current, onSelect }: ExerciseCardsProps) {
+export function ExerciseCards({ current, active, onSelect }: ExerciseCardsProps) {
   return (
     <section id="exercises" className="section" tabIndex={-1} aria-labelledby="exercises-title">
       <div className="container">
         <div className="section-head">
-          <h2 id="exercises-title">Pick a movement to coach</h2>
+          <p className="eyebrow">
+            <span className="eyebrow-index">02</span> Exercises
+          </p>
+          <h2 id="exercises-title">Choose your exercise</h2>
           <p className="section-lede">
-            Each exercise has its own form rules. Choosing one resets the session and opens the workout.
+            Pick a movement and GymSense opens the workout, turns on your camera and starts tracking.
           </p>
         </div>
 
         <ul className="exercise-grid">
           {CARDS.map((card) => {
-            const selected = card.id === current
+            const live = active && card.id === current
             const photo = EXERCISE_PHOTOS[card.id]
+            const label = EXERCISE_LABELS[card.id]
             return (
               <li key={card.id}>
                 <button
                   type="button"
-                  className={`exercise-card ${selected ? 'is-selected' : ''}`}
-                  aria-pressed={selected}
+                  className={`exercise-card ${live ? 'is-live' : ''}`}
                   onClick={() => onSelect(card.id)}
+                  aria-label={`Start ${label.toLowerCase()} workout with camera tracking`}
                 >
                   <span className="exercise-media">
-                    <img src={photo.src} alt={photo.alt} loading="lazy" style={{ objectPosition: photo.cardPosition }} />
-                    {selected && (
-                      <span className="exercise-badge glass">
-                        <CheckIcon /> Selected
-                      </span>
-                    )}
+                    <img
+                      src={photo.src}
+                      alt={photo.alt}
+                      loading="lazy"
+                      decoding="async"
+                      style={{ objectPosition: photo.cardPosition }}
+                    />
+                    {live && <span className="exercise-badge">Live</span>}
                   </span>
                   <span className="exercise-body">
+                    <span className="exercise-name">{label}</span>
                     <span className="exercise-focus">{card.focus}</span>
-                    <span className="exercise-name">{EXERCISE_LABELS[card.id]}</span>
                     <span className="exercise-text">{card.checks}</span>
                     <span className="exercise-action" aria-hidden="true">
-                      <ArrowRightIcon />
+                      Start tracking
+                      <span className="exercise-arrow">
+                        <ArrowRightIcon />
+                      </span>
                     </span>
                   </span>
                 </button>

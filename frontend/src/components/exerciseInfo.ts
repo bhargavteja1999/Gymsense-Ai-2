@@ -10,33 +10,32 @@ export const EXERCISE_LABELS: Record<Exercise, string> = {
   curl: 'Bicep curl',
 }
 
-interface ExercisePhoto {
+export interface ExercisePhoto {
   src: string
   alt: string
-  /** CSS object-position keeping the person in frame in the exercise card. */
+  /** CSS object-position keeping the athlete and equipment in frame in the exercise card. */
   cardPosition: string
-  /** CSS object-position keeping the person in frame in the hero. */
-  heroPosition: string
 }
 
-/** One photo per exercise, each showing that exact movement. */
+/**
+ * One photo per exercise, each a man performing that exact movement.
+ * Sources and licences are listed in src/assets/photos/CREDITS.md.
+ */
 export const EXERCISE_PHOTOS: Record<Exercise, ExercisePhoto> = {
   squat: {
     src: squatPhoto,
-    alt: 'A man holding a bodyweight squat in a bright living room',
-    cardPosition: '50% 74%',
-    heroPosition: '50% 68%',
+    alt: 'A man squatting with a barbell across his shoulders inside a squat rack',
+    cardPosition: '50% 46%',
   },
   pushup: {
     src: pushupPhoto,
-    alt: 'A man in a push-up plank on a blue mat at home',
-    cardPosition: '40% 50%',
-    heroPosition: '42% 50%',
+    alt: 'A man in a push-up, gripping hex dumbbells as handles on gym matting',
+    cardPosition: '50% 55%',
   },
   curl: {
     src: curlPhoto,
-    alt: 'A smiling woman curling a small red dumbbell at home',
-    cardPosition: '52% 45%',
-    heroPosition: '55% 40%',
+    alt: 'A man curling a dumbbell with one arm',
+    cardPosition: '42% 40%',
   },
 }
+
