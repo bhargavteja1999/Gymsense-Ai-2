@@ -17,7 +17,7 @@ export function Features() {
   return (
     <section id="how-it-works" className="section section-compact how" tabIndex={-1} aria-labelledby="features-title">
       <div className="container">
-        <div className="how-panel how-inner">
+        <div className="how-inner">
           <div className="how-head">
             <p className="eyebrow">
               <span className="eyebrow-index">01</span> How it works

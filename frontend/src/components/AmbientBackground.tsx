@@ -46,7 +46,7 @@ interface AmbientBackgroundProps {
 
 /**
  * Decorative, full-viewport background: a lightly softened stock montage of a man doing
- * squats, push-ups and bicep curls in a gym, under a lavender veil. It never uses the webcam. The poster image
+ * squats, push-ups and bicep curls in a gym, blurred under a dark veil. It never uses the webcam. The poster image
  * is the fallback for reduced motion, reduced data, autoplay refusal and load errors.
  */
 export function AmbientBackground({ suspended }: AmbientBackgroundProps) {

@@ -22,31 +22,71 @@ This is a browser-based MVP for the GymSense AI concept discussed earlier:
 
 ## Tech stack
 
-- HTML/CSS/JavaScript
-- TensorFlow.js
-- MoveNet pose estimation
+- React + TypeScript (Vite) frontend
+- TensorFlow.js with MoveNet pose estimation
 - Browser MediaDevices camera API
+- FastAPI backend with SQLite (PostgreSQL in Docker) that stores workout history
 
-No backend is required for this prototype.
+Pose tracking and rep counting run entirely in the browser. **Saving sessions and the
+history section need the backend running.**
 
-## How to run
+## Run locally
 
-Because browsers restrict camera access on normal local files, run a local web server.
+You need two terminals: one for the backend, one for the frontend.
 
-### Option 1 — Python
+### 1. Backend (saves sessions, serves history)
 
-```bash
-cd gymsense_ai_prototype
-python3 -m http.server 8000
+From the `backend` folder. Create the virtual environment once:
+
+```powershell
+cd backend
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
 ```
 
-Then open:
+Then start it (every time):
 
-http://localhost:8000
+```powershell
+.venv\Scripts\python -m uvicorn app.main:app --reload --port 8000
+```
 
-### Option 2 — VS Code
+Check it at http://localhost:8000/health. It creates `gymsense.db` on first run and adds any
+new columns to an existing database automatically.
 
-Install the "Live Server" extension and open `index.html` with Live Server.
+> Use `.venv`, not the committed `venv` folder: that one was created on another computer and
+> points at a Python install that does not exist here.
+
+### 2. Frontend
+
+From the `frontend` folder:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. The dev server forwards `/api` to the backend on port 8000, so no
+other setup is needed. To use a backend elsewhere, start the dev server with
+`GYMSENSE_BACKEND=http://host:port`.
+
+If **Save session** says the backend is not running, start step 1 and choose Save session again:
+your reps stay on screen until you leave the workout page.
+
+### Docker (everything in one command)
+
+```bash
+docker compose up --build
+```
+
+Then open http://localhost:8080.
+
+### Tests
+
+```powershell
+cd backend;  .venv\Scripts\python -m pytest -q
+cd frontend; npm test; npx tsc -b
+```
 
 ## Recommended camera setup
 

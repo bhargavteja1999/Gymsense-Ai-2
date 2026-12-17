@@ -10,16 +10,15 @@ import { goToSection } from './components/navigation'
 import { WorkoutPage } from './pages/WorkoutPage'
 import { navigate, useRoute, workoutPath } from './router'
 
-const USER_ID = 'demo-user'
-
 export default function App() {
   const route = useRoute()
   const [history, setHistory] = useState<WorkoutSessionItem[]>([])
   const [historyError, setHistoryError] = useState(false)
 
+  // Refresh whenever the home page is shown, so returning from a workout shows the latest sessions.
   useEffect(() => {
-    loadHistory()
-  }, [])
+    if (route.name === 'home') loadHistory()
+  }, [route.name])
 
   // A new page starts at its top, or at the section named in the URL (e.g. /#exercises).
   useEffect(() => {
@@ -33,7 +32,7 @@ export default function App() {
 
   async function loadHistory() {
     try {
-      const items = await getWorkouts(USER_ID)
+      const items = await getWorkouts()
       setHistory(items)
       setHistoryError(false)
     } catch {
@@ -58,7 +57,6 @@ export default function App() {
             key={`${route.exercise}-${route.demo}`}
             exercise={route.exercise}
             demo={route.demo}
-            userId={USER_ID}
             onSaved={loadHistory}
           />
         ) : (

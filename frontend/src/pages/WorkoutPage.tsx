@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { createPoseDetector } from '../ai/poseService'
+import { createPoseDetector, MIN_POSE_SCORE, modelFor, type PoseModel } from '../ai/poseService'
 import { ExerciseEngine } from '../ai/exerciseEngine'
+import { generateSimulatedPose } from '../ai/demoPose'
 import { POSE_CONNECTIONS } from '../ai/geometry'
 import { cameraError, canUseCamera, describeCameraError, type CameraErrorInfo } from '../ai/cameraErrors'
-import { saveWorkout } from '../services/api'
+import { ApiError, saveWorkout } from '../services/api'
 import type { Exercise, CoachingResult } from '../types'
 import type { SessionState } from '../components/Hero'
 import { EXERCISE_LABELS, EXERCISE_PHOTOS } from '../components/exerciseInfo'
@@ -20,6 +21,8 @@ const engine = new ExerciseEngine()
 type SessionPhase = 'idle' | 'requesting' | 'loading' | 'ready' | 'tracking' | 'no-person' | 'demo' | 'stopped' | 'error'
 type SessionMode = 'camera' | 'demo'
 type SaveState = 'idle' | 'saving' | 'saved' | 'failed'
+/** Why the last save failed, shown under the coaching cue. */
+type SaveFailure = 'unreachable' | 'rejected'
 
 const PHASE_STATUS: Record<SessionPhase, string> = {
   idle: 'Camera off',
@@ -36,7 +39,7 @@ const PHASE_STATUS: Record<SessionPhase, string> = {
 /** Setup tips per exercise, shown above the camera so the user knows how to stand before tracking starts. */
 const SETUP_TIPS: Record<Exercise, string> = {
   squat: 'Stand side-on with your whole body, head to feet, in frame.',
-  pushup: 'Place the camera at floor level and get into a side-on plank, fully in frame.',
+  pushup: 'Put the camera at floor level, beside you (best) or in front of your head, and get into a plank fully in frame.',
   curl: 'Stand side-on so your working arm, shoulder and hip are all in frame.',
 }
 
@@ -47,16 +50,16 @@ function toSessionState(phase: SessionPhase): SessionState {
   return 'active'
 }
 
-/** The detector is expensive to build, so one instance is shared by every camera session. */
-let detectorPromise: Promise<any> | null = null
-function getDetector() {
-  if (!detectorPromise) {
-    detectorPromise = createPoseDetector().catch((error) => {
-      detectorPromise = null // allow a retry after a failed load
+/** Detectors are expensive to build, so one instance per model is shared by every camera session. */
+const detectorPromises: Partial<Record<PoseModel, Promise<any>>> = {}
+function getDetector(model: PoseModel) {
+  if (!detectorPromises[model]) {
+    detectorPromises[model] = createPoseDetector(model).catch((error) => {
+      delete detectorPromises[model] // allow a retry after a failed load
       throw error
     })
   }
-  return detectorPromise
+  return detectorPromises[model]!
 }
 
 interface WorkoutPageProps {
@@ -64,7 +67,6 @@ interface WorkoutPageProps {
   exercise: Exercise
   /** Start in demo mode (motion simulator) instead of turning on the camera. */
   demo: boolean
-  userId: string
   /** Called after a session is saved, so the home page's progress can refresh. */
   onSaved: () => void
 }
@@ -73,7 +75,7 @@ interface WorkoutPageProps {
  * The workout page for one exercise. The camera starts as soon as the page opens,
  * already scoring the exercise picked on the home page, so there is no selector here.
  */
-export function WorkoutPage({ exercise, demo, userId, onSaved }: WorkoutPageProps) {
+export function WorkoutPage({ exercise, demo, onSaved }: WorkoutPageProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const detectorRef = useRef<any>(null)
@@ -94,6 +96,7 @@ export function WorkoutPage({ exercise, demo, userId, onSaved }: WorkoutPageProp
   /** Which kind of session produced the metrics on screen; only camera sessions can be saved. */
   const [source, setSource] = useState<SessionMode | null>(null)
   const [saveState, setSaveState] = useState<SaveState>('idle')
+  const [saveFailure, setSaveFailure] = useState<SaveFailure>('unreachable')
 
   // Opening the page starts the session for its exercise; leaving the page releases the camera.
   useEffect(() => {
@@ -191,7 +194,9 @@ export function WorkoutPage({ exercise, demo, userId, onSaved }: WorkoutPageProp
     setPhase('loading')
     setFeedback('Preparing pose estimation. The first load can take a few seconds.')
     try {
-      detectorRef.current = await getDetector()
+      detectorRef.current = await getDetector(modelFor(exercise))
+      // The shared detector keeps the last session's crop region and smoothing: start this one fresh.
+      detectorRef.current.reset?.()
     } catch (err) {
       console.error(err)
       failSession(token, cameraError('model'))
@@ -256,7 +261,7 @@ export function WorkoutPage({ exercise, demo, userId, onSaved }: WorkoutPageProp
           setResult(r)
           setReps(engine.getReps())
           setFeedback(r.feedback)
-          setPhase(typeof pose.score === 'number' && pose.score < 0.15 ? 'no-person' : 'tracking')
+          setPhase(typeof pose.score === 'number' && pose.score < MIN_POSE_SCORE ? 'no-person' : 'tracking')
         } else {
           canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height)
           setPhase('no-person')
@@ -344,18 +349,23 @@ export function WorkoutPage({ exercise, demo, userId, onSaved }: WorkoutPageProp
   async function saveSession() {
     if (source !== 'camera' || reps === 0 || saveState === 'saving') return
     setSaveState('saving')
+    // The whole session, not the last frame: its average score, duration and form issues.
+    const summary = engine.getSessionSummary()
     try {
       await saveWorkout({
-        user_id: userId,
         exercise,
-        reps,
-        average_score: result?.score ?? 0,
-        feedback: (result?.feedback ?? feedback).slice(0, 500),
+        reps: summary.reps,
+        average_score: summary.averageScore,
+        feedback: summary.feedback.slice(0, 500),
+        duration_seconds: summary.durationSeconds,
+        reps_not_counted: summary.repsNotCounted,
+        form_issues: summary.formIssues.map((f) => ({ issue: f.issue.slice(0, 120), count: f.count })),
       })
       setSaveState('saved')
       onSaved()
     } catch (err) {
       console.error(err)
+      setSaveFailure(err instanceof ApiError && err.kind === 'rejected' ? 'rejected' : 'unreachable')
       setSaveState('failed')
     }
   }
@@ -494,7 +504,17 @@ export function WorkoutPage({ exercise, demo, userId, onSaved }: WorkoutPageProp
               </div>
               {saveState === 'failed' && (
                 <p className="save-note" role="alert">
-                  The session could not be saved. Check that the GymSense backend is running, then try again.
+                  {saveFailure === 'unreachable'
+                    ? 'The session could not be saved: the GymSense backend is not running. Start it (see README, "Run locally"), then choose Save session again. Your reps are kept until you leave this page.'
+                    : 'The session could not be saved: the backend refused it. Try again; if it keeps failing, restart the backend so it runs the latest version.'}
+                </p>
+              )}
+              {saveState === 'saved' && (
+                <p className="save-note is-saved" role="status">
+                  Session saved.{' '}
+                  <a href="/#progress" onClick={linkClick('/#progress')}>
+                    View it in your history
+                  </a>
                 </p>
               )}
             </section>
@@ -549,56 +569,4 @@ function Metric({ label, value }: { label: string; value: string | number }) {
 function formatPhase(phase: string) {
   if (!phase || phase === 'UNKNOWN') return '—'
   return phase.charAt(0) + phase.slice(1).toLowerCase()
-}
-
-function generateSimulatedPose(ex: Exercise, t: number) {
-  const cycle = (Math.sin(t) + 1) / 2 // 0 to 1 smooth oscillation
-  const keypoints: Array<{ name: string; x: number; y: number; score: number }> = []
-
-  if (ex === 'squat') {
-    // Hip drops to knee level at the bottom so the simulated squat reaches the engine's depth threshold.
-    const hipY = 220 + cycle * 135
-    const kneeY = 340 + cycle * 20
-    const kneeX = 320 + cycle * 40
-    const shoulderY = hipY - 100
-
-    keypoints.push(
-      { name: 'left_shoulder', x: 300, y: shoulderY, score: 0.95 },
-      { name: 'left_hip', x: 300, y: hipY, score: 0.95 },
-      { name: 'left_knee', x: kneeX, y: kneeY, score: 0.95 },
-      { name: 'left_ankle', x: 300, y: 440, score: 0.95 },
-      { name: 'left_elbow', x: 280, y: shoulderY + 40, score: 0.9 },
-      { name: 'left_wrist', x: 260, y: shoulderY + 80, score: 0.9 },
-      { name: 'right_shoulder', x: 310, y: shoulderY, score: 0.8 },
-      { name: 'right_hip', x: 310, y: hipY, score: 0.8 },
-      { name: 'right_knee', x: kneeX + 10, y: kneeY, score: 0.8 },
-      { name: 'right_ankle', x: 310, y: 440, score: 0.8 }
-    )
-  } else if (ex === 'pushup') {
-    const shoulderY = 220 + cycle * 70
-    const elbowX = 240 - cycle * 50
-
-    keypoints.push(
-      { name: 'left_shoulder', x: 200, y: shoulderY, score: 0.95 },
-      { name: 'left_elbow', x: elbowX, y: shoulderY + 30, score: 0.95 },
-      { name: 'left_wrist', x: 200, y: 380, score: 0.95 },
-      { name: 'left_hip', x: 360, y: 240, score: 0.95 },
-      { name: 'left_ankle', x: 500, y: 260, score: 0.95 }
-    )
-  } else {
-    // Curl
-    const wristAngle = (1 - cycle) * Math.PI
-    const armLen = 70
-    const wristX = 320 + Math.sin(wristAngle) * armLen
-    const wristY = 240 + Math.cos(wristAngle) * armLen
-
-    keypoints.push(
-      { name: 'left_shoulder', x: 320, y: 160, score: 0.95 },
-      { name: 'left_elbow', x: 320, y: 240, score: 0.95 },
-      { name: 'left_wrist', x: wristX, y: wristY, score: 0.95 },
-      { name: 'left_hip', x: 320, y: 300, score: 0.9 }
-    )
-  }
-
-  return { keypoints }
 }

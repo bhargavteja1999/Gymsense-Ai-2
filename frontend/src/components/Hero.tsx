@@ -1,4 +1,4 @@
-import { ArrowRightIcon, BoltIcon, NoWearableIcon, PlayIcon, TargetIcon } from './icons'
+import { ArrowRightIcon, PlayIcon } from './icons'
 
 export type SessionState = 'idle' | 'active' | 'warning' | 'error'
 
@@ -7,10 +7,12 @@ interface HeroProps {
   onStartDemo: () => void
 }
 
-const TRUST = [
-  { icon: <BoltIcon />, label: 'Real-time rep counting' },
-  { icon: <TargetIcon />, label: 'Three coached movements' },
-  { icon: <NoWearableIcon />, label: 'No wearable required' },
+/** Compact facts about how tracking works; each one is true of the shipped app. */
+const INDICATORS = [
+  { value: '17', label: 'Body keypoints tracked every frame' },
+  { value: '3', label: 'Coached movements' },
+  { value: '0', label: 'Wearables required' },
+  { value: '100%', label: 'Pose tracking in your browser' },
 ]
 
 export function Hero({ onStartWorkout, onStartDemo }: HeroProps) {
@@ -19,7 +21,8 @@ export function Hero({ onStartWorkout, onStartDemo }: HeroProps) {
       <div className="container hero-inner">
         <div className="hero-copy">
           <p className="hero-kicker">
-            <span aria-hidden="true">✦</span> Computer-vision workout coach
+            <span className="hero-kicker-dot" aria-hidden="true" />
+            Computer-vision workout coach
           </p>
           <h1 id="hero-title">
             Train with a coach that <em>watches your form.</em>
@@ -39,17 +42,16 @@ export function Hero({ onStartWorkout, onStartDemo }: HeroProps) {
               Try demo mode
             </button>
           </div>
-
-          <ul className="hero-trust">
-            {TRUST.map((item) => (
-              <li key={item.label}>
-                <span className="hero-trust-icon">{item.icon}</span>
-                {item.label}
-              </li>
-            ))}
-          </ul>
         </div>
 
+        <ul className="hero-indicators" aria-label="At a glance">
+          {INDICATORS.map((item) => (
+            <li key={item.label}>
+              <span className="hero-indicator-value">{item.value}</span>
+              <span className="hero-indicator-label">{item.label}</span>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   )
