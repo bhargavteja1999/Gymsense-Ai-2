@@ -56,7 +56,7 @@ export function ProgressSection({ history, unavailable = false }: { history: Wor
       <div className="container">
         <div className="section-head">
           <p className="eyebrow">
-            <span className="eyebrow-index">04</span> Progress
+            <span className="eyebrow-index">03</span> Progress
           </p>
           <h2 id="progress-title">Your training history</h2>
           <p className="section-lede">Every number here comes from the camera sessions you have saved.</p>

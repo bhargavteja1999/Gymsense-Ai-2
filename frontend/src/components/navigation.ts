@@ -1,10 +1,12 @@
-/** Section links shared by the navbar and the footer. */
+/**
+ * Home page section links shared by the navbar and the footer. Each starts with `/`
+ * so it also works from a workout page, which has no such sections.
+ */
 export const NAV_LINKS = [
-  { href: '#top', label: 'Home' },
-  { href: '#how-it-works', label: 'How it works' },
-  { href: '#exercises', label: 'Exercises' },
-  { href: '#workout', label: 'Workout' },
-  { href: '#progress', label: 'Progress' },
+  { href: '/#top', label: 'Home' },
+  { href: '/#how-it-works', label: 'How it works' },
+  { href: '/#exercises', label: 'Exercises' },
+  { href: '/#progress', label: 'Progress' },
 ]
 
 /**

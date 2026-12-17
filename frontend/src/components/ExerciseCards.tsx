@@ -1,6 +1,7 @@
 import type { Exercise } from '../types'
 import { ArrowRightIcon } from './icons'
 import { EXERCISE_LABELS, EXERCISE_PHOTOS } from './exerciseInfo'
+import { linkClick, workoutPath } from '../router'
 
 interface ExerciseCard {
   id: Exercise
@@ -27,15 +28,8 @@ const CARDS: ExerciseCard[] = [
   },
 ]
 
-interface ExerciseCardsProps {
-  current: Exercise
-  /** True while a camera or demo session is running, so the current card reads as live. */
-  active: boolean
-  /** Selects the exercise and starts the camera session for it. */
-  onSelect: (exercise: Exercise) => void
-}
-
-export function ExerciseCards({ current, active, onSelect }: ExerciseCardsProps) {
+/** Each card opens that exercise's own workout page, where the camera starts already set to it. */
+export function ExerciseCards() {
   return (
     <section id="exercises" className="section" tabIndex={-1} aria-labelledby="exercises-title">
       <div className="container">
@@ -45,22 +39,22 @@ export function ExerciseCards({ current, active, onSelect }: ExerciseCardsProps)
           </p>
           <h2 id="exercises-title">Choose your exercise</h2>
           <p className="section-lede">
-            Pick a movement and GymSense opens the workout, turns on your camera and starts tracking.
+            Pick a movement to open its workout page. Your camera turns on and tracking starts for that exercise.
           </p>
         </div>
 
         <ul className="exercise-grid">
           {CARDS.map((card) => {
-            const live = active && card.id === current
             const photo = EXERCISE_PHOTOS[card.id]
             const label = EXERCISE_LABELS[card.id]
+            const href = workoutPath(card.id)
             return (
               <li key={card.id}>
-                <button
-                  type="button"
-                  className={`exercise-card ${live ? 'is-live' : ''}`}
-                  onClick={() => onSelect(card.id)}
-                  aria-label={`Start ${label.toLowerCase()} workout with camera tracking`}
+                <a
+                  href={href}
+                  className="exercise-card"
+                  onClick={linkClick(href)}
+                  aria-label={`Open the ${label.toLowerCase()} workout with camera tracking`}
                 >
                   <span className="exercise-media">
                     <img
@@ -70,7 +64,6 @@ export function ExerciseCards({ current, active, onSelect }: ExerciseCardsProps)
                       decoding="async"
                       style={{ objectPosition: photo.cardPosition }}
                     />
-                    {live && <span className="exercise-badge">Live</span>}
                   </span>
                   <span className="exercise-body">
                     <span className="exercise-name">{label}</span>
@@ -83,7 +76,7 @@ export function ExerciseCards({ current, active, onSelect }: ExerciseCardsProps)
                       </span>
                     </span>
                   </span>
-                </button>
+                </a>
               </li>
             )
           })}

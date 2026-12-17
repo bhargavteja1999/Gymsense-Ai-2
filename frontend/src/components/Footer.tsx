@@ -14,7 +14,7 @@ export function Footer() {
     <footer className="footer">
       <div className="container footer-inner">
         <div className="footer-brand">
-          <a href="#top" className="brand" aria-label="GymSense AI, back to top">
+          <a href="/#top" className="brand" aria-label="GymSense AI, back to top">
             <BrandMark />
             <span className="brand-name">GymSense</span>
           </a>
